@@ -86,11 +86,12 @@ int GetMidMasternodes()
     return iMasternodes;
 }
 
-int GetMidMasternodesUntilPrev()
+int GetMidMasternodesUntilPrev(const CBlockIndex *pAnchor)
 {
     int iMasternodes = 0;
     vector <unsigned int> vecNodes;
-    const CBlockIndex *pBlockCurr = pindexBest;
+    // Count from the block being connected (pAnchor); fall back to the tip if none is given.
+    const CBlockIndex *pBlockCurr = pAnchor ? pAnchor : pindexBest;
     if (pBlockCurr)
         pBlockCurr = GetPrevBlockIndex(pBlockCurr->pprev, 0, true); // previous PoS block;
 
@@ -446,9 +447,11 @@ void FormatDataBuffer(CBlock *pblock, uint *pdata) {
     data.nNonce         = pblock->nNonce;
 
     if(fNeoScrypt) {
-        /* Copy the LE data */
+        /* cpuminer-opt (and other modern NeoScrypt miners) expect the 80-byte
+         * getwork header with big-endian words, like the scrypt path below. The
+         * original LE copy only matched old cpuminer-multi builds. */
         for(i = 0; i < 20; i++)
-          pdata[i] = ((uint *) &data)[i];
+          pdata[i] = ByteReverse(((uint *) &data)[i]);
     } else {
         /* Block header size in bits */
         pdata[31] = 640;
